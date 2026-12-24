@@ -762,12 +762,5 @@ jobs:
         with:
           name: REIN-MLBB-Converter-Unsigned-IPA
           path: ${{ runner.temp }}/REIN-MLBB-Converter-Unsigned.ipa
-          retention-days: 7
+          retention-days: 1
 
-      - name: Upload build artifact
-        if: success()
-        uses: actions/upload-artifact@v6
-        with:
-          name: REIN-iOS-Unsigned-Archive
-          path: ${{ runner.temp }}/REINMLBBConverter.xcarchive
-          retention-days: 7
