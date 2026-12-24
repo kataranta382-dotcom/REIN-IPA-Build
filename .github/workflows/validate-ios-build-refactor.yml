@@ -39,7 +39,12 @@ jobs:
           for item in required:
               if item not in text:
                   raise SystemExit(f"Missing expected workflow element: {item}")
+          linux_job, mac_job = text.split("  build:", 1)
+          if '"$RUNNER_TEMP/test-official-skin-ids"' in linux_job or "swiftc " in linux_job:
+              raise SystemExit("Swift compiler commands must remain in the macOS job.")
           if "brew install xcodegen" in text:
               raise SystemExit("Homebrew XcodeGen installation must not return.")
+          if "Download and verify private runtime archive" not in mac_job:
+              raise SystemExit("Private runtime download must remain inside the macOS job.")
           print("WORKFLOW SPLIT AND RUNTIME BOUNDARY CHECKS PASSED")
           PY
