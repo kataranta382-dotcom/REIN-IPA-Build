@@ -17,15 +17,15 @@ permissions:
   contents: read
 
 jobs:
-  build:
-    runs-on: macos-26-intel
-    timeout-minutes: 240
+  source-preflight:
+    name: Linux source regressions and catalogue generation
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
     defaults:
       run:
         working-directory: app
-
     steps:
-      - name: Checkout Build #2376 with black-violet UI and Sacred Statues gallery
+      - name: Checkout Build #2376 source for preflight
         uses: actions/checkout@v6
         with:
           repository: kataranta382-dotcom/REIN-MLBB-Converter
@@ -33,25 +33,14 @@ jobs:
           path: app
           token: ${{ secrets.RUNTIME2_REPO_TOKEN }}
           persist-credentials: false
-      - name: Verify private runtime access secret
-        env:
-          RUNTIME_TOKEN: ${{ secrets.RUNTIME2_REPO_TOKEN }}
-        run: |
-          set -euo pipefail
-          if [ -z "${RUNTIME_TOKEN:-}" ]; then
-            echo "::error::RUNTIME2_REPO_TOKEN is not configured in REIN-IPA-Build."
-            echo "Add a fine-grained token with Contents: read access to both REIN-MLBB-Converter and REIN-Private-Runtime."
-            exit 1
-          fi
-          echo "Private runtime access secret is configured."
-
-      - name: Set up Python for runtime and Document preflight
+      - name: Set up Python for source regressions
         uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-
-      - name: Run source regressions before compiling the iOS app
-        timeout-minutes: 25
+      - name: Install Python runtime audit dependencies
+        run: python3 -m pip install --disable-pip-version-check Brotli lz4 Pillow
+      - name: Run Python source regressions and generate catalogue handoff
+        timeout-minutes: 35
         run: |
           set -euo pipefail
           python3 -m compileall -q python
@@ -73,13 +62,6 @@ jobs:
           python3 scripts/test_hero_scale_detection.py
           python3 scripts/test_hero_size_detection.py
           python3 scripts/test_default_skin_detection.py
-          swiftc \
-            ios/Sources/REINDefaultSkinIDDetector.swift \
-            ios/Sources/REINScriptSkinID.swift \
-            ios/Sources/REINJuanchoHeroCatalog.swift \
-            ios/Sources/REINOfficialSkinIDCatalog.swift \
-            scripts/test_official_skin_ids.swift \
-            -o "$RUNNER_TEMP/test-official-skin-ids"
           "$RUNNER_TEMP/test-official-skin-ids"
           python3 scripts/test_catalog_source_cleanup.py
           PYTHONPATH=python python3 scripts/test_aetherfx_zip_id_scanner.py
@@ -117,6 +99,55 @@ jobs:
           python3 scripts/test_output_layout.py
           PYTHONPATH=. python3 tests/test_document_output_collision.py
 
+      - name: Upload preflighted source and generated catalogue reports
+        uses: actions/upload-artifact@v6
+        with:
+          name: rein-source-preflight
+          path: app/
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 1
+
+  build:
+    needs: source-preflight
+    name: Assemble and verify iOS IPA
+    runs-on: macos-15-intel
+    timeout-minutes: 240
+    defaults:
+      run:
+        working-directory: app
+
+    steps:
+      - name: Download preflighted Build #2376 source and generated catalogue reports
+        uses: actions/download-artifact@v6
+        with:
+          name: rein-source-preflight
+          path: app
+      - name: Verify preflight handoff before private runtime assembly
+        run: |
+          set -euo pipefail
+          test -s tin0521_link_validation.json
+          test -s ios/Resources/Catalog/skin_zip_asset_index.json
+          test -s ios/Resources/Catalog/tin0521_packages.json
+          test -s project.yml
+          echo "LINUX PREFLIGHT SOURCE AND GENERATED CATALOG REPORTS VERIFIED."
+      - name: Verify private runtime access secret
+        env:
+          RUNTIME_TOKEN: ${{ secrets.RUNTIME2_REPO_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${RUNTIME_TOKEN:-}" ]; then
+            echo "::error::RUNTIME2_REPO_TOKEN is not configured in REIN-IPA-Build."
+            echo "Add a fine-grained token with Contents: read access to both REIN-MLBB-Converter and REIN-Private-Runtime."
+            exit 1
+          fi
+          echo "Private runtime access secret is configured."
+
+      - name: Set up Python for runtime and Document preflight
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
       - name: Run native Swift writer and Skin ID tests before archive
         run: |
           set -euo pipefail
@@ -138,6 +169,14 @@ jobs:
           "$RUNNER_TEMP/test-default-skin-id"
           swiftc ios/Sources/REINZIPAssetIndex.swift scripts/test_rein_zip_asset_index.swift -o "$RUNNER_TEMP/test-rein-zip-asset-index"
           "$RUNNER_TEMP/test-rein-zip-asset-index"
+          swiftc \
+            ios/Sources/REINDefaultSkinIDDetector.swift \
+            ios/Sources/REINScriptSkinID.swift \
+            ios/Sources/REINJuanchoHeroCatalog.swift \
+            ios/Sources/REINOfficialSkinIDCatalog.swift \
+            scripts/test_official_skin_ids.swift \
+            -o "$RUNNER_TEMP/test-official-skin-ids"
+          "$RUNNER_TEMP/test-official-skin-ids"
           echo "PRE-ARCHIVE SOURCE, ZIP INDEX, .3105/.5013 SWIFT, AND OUTPUT-PATH REGRESSIONS PASSED"
 
       - name: Install XcodeGen
