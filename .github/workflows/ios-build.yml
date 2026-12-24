@@ -29,7 +29,7 @@ jobs:
         uses: actions/checkout@v6
         with:
           repository: kataranta382-dotcom/REIN-MLBB-Converter
-          ref: f40fc7bc4ba9b014001e8eca9f942f4390e234e1
+          ref: 07ceaa2fc1806ce55d6ceab1dfe485eea467735f
           path: app
           token: ${{ secrets.RUNTIME2_REPO_TOKEN }}
           persist-credentials: false
