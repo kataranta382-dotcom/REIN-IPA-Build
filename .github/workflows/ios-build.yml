@@ -28,15 +28,15 @@ jobs:
           repository: kataranta382-dotcom/REIN-MLBB-Converter
           ref: c023ffe53d23f28f6e0e094284c89c2b095c6cd6
           path: app
-          token: ${{ secrets.RUNTIME_REPO_TOKEN }}
+          token: ${{ secrets.RUNTIME2_REPO_TOKEN }}
           persist-credentials: false
       - name: Verify private runtime access secret
         env:
-          RUNTIME_TOKEN: ${{ secrets.RUNTIME_REPO_TOKEN }}
+          RUNTIME_TOKEN: ${{ secrets.RUNTIME2_REPO_TOKEN }}
         run: |
           set -euo pipefail
           if [ -z "${RUNTIME_TOKEN:-}" ]; then
-            echo "::error::RUNTIME_REPO_TOKEN is not configured in REIN-IPA-Build."
+            echo "::error::RUNTIME2_REPO_TOKEN is not configured in REIN-IPA-Build."
             echo "Add a fine-grained token with Contents: read access to both REIN-MLBB-Converter and REIN-Private-Runtime."
             exit 1
           fi
@@ -155,14 +155,14 @@ jobs:
       - name: Download and verify private runtime archive
         timeout-minutes: 20
         env:
-          RUNTIME_TOKEN: ${{ secrets.RUNTIME_REPO_TOKEN }}
+          RUNTIME_TOKEN: ${{ secrets.RUNTIME2_REPO_TOKEN }}
         run: |
           set -euo pipefail
           API="https://api.github.com/repos/kataranta382-dotcom/REIN-Private-Runtime"
           EXPECTED_RUNTIME_SHA256="b52872fe9c235b48bbe2beebb6133a8d830b907dce2642d4c43e1159a60c9b98"
           
           if [ -z "${RUNTIME_TOKEN:-}" ]; then
-            echo "ERROR: RUNTIME_REPO_TOKEN is not configured."
+            echo "ERROR: RUNTIME2_REPO_TOKEN is not configured."
             exit 1
           fi
           
@@ -237,11 +237,11 @@ jobs:
       - name: Download and verify production Document asset
         timeout-minutes: 15
         env:
-          RUNTIME_TOKEN: ${{ secrets.RUNTIME_REPO_TOKEN }}
+          RUNTIME_TOKEN: ${{ secrets.RUNTIME2_REPO_TOKEN }}
         run: |
           set -euo pipefail
           API="https://api.github.com/repos/kataranta382-dotcom/REIN-Private-Runtime"
-          if [ -z "${RUNTIME_TOKEN:-}" ]; then echo "ERROR: RUNTIME_REPO_TOKEN is not configured."; exit 1; fi
+          if [ -z "${RUNTIME_TOKEN:-}" ]; then echo "ERROR: RUNTIME2_REPO_TOKEN is not configured."; exit 1; fi
           DOCUMENT_ASSET_ID=$(jq -r '.assets[] | select(.name=="Document.unity3d") | .id' "$RUNNER_TEMP/release.json")
           DOCUMENT_EXPECTED_SHA256=$(jq -r '.assets[] | select(.name=="Document.unity3d") | .digest // empty | sub("^sha256:";"")' "$RUNNER_TEMP/release.json")
           if [ -z "$DOCUMENT_ASSET_ID" ] || [ "$DOCUMENT_ASSET_ID" = "null" ] || [ -z "$DOCUMENT_EXPECTED_SHA256" ]; then
@@ -268,7 +268,7 @@ jobs:
       - name: Download and extract private NIX Vault catalogs
         timeout-minutes: 15
         env:
-          RUNTIME_TOKEN: ${{ secrets.RUNTIME_REPO_TOKEN }}
+          RUNTIME_TOKEN: ${{ secrets.RUNTIME2_REPO_TOKEN }}
         run: |
           set -euo pipefail
           API="https://api.github.com/repos/kataranta382-dotcom/REIN-Private-Runtime"
@@ -308,13 +308,13 @@ jobs:
       - name: Download and verify AetherFX 4.4 package and inspect its catalog sources
         timeout-minutes: 15
         env:
-          RUNTIME_TOKEN: ${{ secrets.RUNTIME_REPO_TOKEN }}
+          RUNTIME_TOKEN: ${{ secrets.RUNTIME2_REPO_TOKEN }}
         run: |
           set -euo pipefail
           API="https://api.github.com/repos/kataranta382-dotcom/REIN-Private-Runtime"
           EXPECTED_AETHERFX_SHA256="324c2ea865fccf4fe0dee3635914d2899064e336afcfeee5106c98936c6cbdb3"
           if [ -z "${RUNTIME_TOKEN:-}" ]; then
-            echo "ERROR: RUNTIME_REPO_TOKEN is not configured."
+            echo "ERROR: RUNTIME2_REPO_TOKEN is not configured."
             exit 1
           fi
           AETHERFX_ASSET_ID=$(jq -r '.assets[] | select(.name=="Aether.FX_4.4.apks") | .id' "$RUNNER_TEMP/release.json")
