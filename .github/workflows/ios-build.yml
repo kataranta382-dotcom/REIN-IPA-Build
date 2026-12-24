@@ -28,6 +28,7 @@ jobs:
           repository: kataranta382-dotcom/REIN-MLBB-Converter
           ref: c023ffe53d23f28f6e0e094284c89c2b095c6cd6
           path: app
+          token: ${{ secrets.RUNTIME_REPO_TOKEN }}
           persist-credentials: false
       - name: Verify private runtime access secret
         env:
@@ -36,7 +37,7 @@ jobs:
           set -euo pipefail
           if [ -z "${RUNTIME_TOKEN:-}" ]; then
             echo "::error::RUNTIME_REPO_TOKEN is not configured in REIN-IPA-Build."
-            echo "Add a fine-grained token with Contents: read access to REIN-Private-Runtime."
+            echo "Add a fine-grained token with Contents: read access to both REIN-MLBB-Converter and REIN-Private-Runtime."
             exit 1
           fi
           echo "Private runtime access secret is configured."
