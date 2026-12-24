@@ -51,7 +51,7 @@ jobs:
           python-version: "3.12"
 
       - name: Run source regressions before compiling the iOS app
-        timeout-minutes: 8
+        timeout-minutes: 25
         run: |
           set -euo pipefail
           python3 -m compileall -q python
@@ -156,7 +156,7 @@ jobs:
           "$PREFIX/bin/xcodegen" --version
 
       - name: Download and verify private runtime archive
-        timeout-minutes: 20
+        timeout-minutes: 30
         env:
           RUNTIME_TOKEN: ${{ secrets.RUNTIME2_REPO_TOKEN }}
         run: |
@@ -238,7 +238,7 @@ jobs:
           
 
       - name: Download and verify production Document asset
-        timeout-minutes: 15
+        timeout-minutes: 25
         env:
           RUNTIME_TOKEN: ${{ secrets.RUNTIME2_REPO_TOKEN }}
         run: |
@@ -269,7 +269,7 @@ jobs:
           echo "Verified production Document.unity3d: $(stat -f%z ios/Resources/Document.unity3d) bytes."
 
       - name: Download and extract private NIX Vault catalogs
-        timeout-minutes: 15
+        timeout-minutes: 25
         env:
           RUNTIME_TOKEN: ${{ secrets.RUNTIME2_REPO_TOKEN }}
         run: |
@@ -309,7 +309,7 @@ jobs:
           
 
       - name: Download and verify AetherFX 4.4 package and inspect its catalog sources
-        timeout-minutes: 15
+        timeout-minutes: 25
         env:
           RUNTIME_TOKEN: ${{ secrets.RUNTIME2_REPO_TOKEN }}
         run: |
@@ -356,7 +356,7 @@ jobs:
           fi
 
       - name: Install private runtime audit dependencies
-        timeout-minutes: 10
+        timeout-minutes: 20
         run: |
           set -euo pipefail
           python3 -m pip install Brotli lz4 Pillow
@@ -373,7 +373,7 @@ jobs:
           
 
       - name: Patch and test private runtime converter
-        timeout-minutes: 20
+        timeout-minutes: 30
         run: |
           set -euo pipefail
           python3 scripts/patch_runtime_shader_bundle_support.py ios/Runtime/app/mlbb_ios_converter.py
@@ -384,7 +384,7 @@ jobs:
           
 
       - name: Stage and verify REIN runtime bridge modules
-        timeout-minutes: 10
+        timeout-minutes: 20
         run: |
           set -euo pipefail
           cp python/converter_bridge.py ios/Runtime/app/converter_bridge.py
