@@ -22,11 +22,11 @@ jobs:
         working-directory: app
 
     steps:
-      - name: Checkout verified Build #2376 source
+      - name: Checkout Build #2376 with black-violet UI and Sacred Statues gallery
         uses: actions/checkout@v6
         with:
           repository: kataranta382-dotcom/REIN-MLBB-Converter
-          ref: c023ffe53d23f28f6e0e094284c89c2b095c6cd6
+          ref: 01273549decd7542c880572fd22b30d2f30a01ae
           path: app
           token: ${{ secrets.RUNTIME2_REPO_TOKEN }}
           persist-credentials: false
