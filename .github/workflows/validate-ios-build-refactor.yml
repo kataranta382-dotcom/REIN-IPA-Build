@@ -1,0 +1,45 @@
+name: Validate iOS build workflow refactor
+
+on:
+  push:
+    branches:
+      - maintenance/linux-preflight-macos-runner-20261225
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout workflow candidate
+        uses: actions/checkout@v6
+      - name: Parse workflow YAML
+        run: |
+          ruby -e 'require "yaml"; YAML.parse_file(".github/workflows/ios-build.yml"); puts "WORKFLOW YAML SYNTAX VALID"'
+      - name: Verify Linux/macOS split and protected runtime boundary
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          text = Path(".github/workflows/ios-build.yml").read_text()
+          required = [
+              "  source-preflight:",
+              "    runs-on: ubuntu-latest",
+              "    needs: source-preflight",
+              "    runs-on: macos-15-intel",
+              "name: rein-source-preflight",
+              "actions/download-artifact@v6",
+              "actions/upload-artifact@v6",
+              "cancel-in-progress: false",
+              "timeout-minutes: 240",
+              "Download and verify private runtime archive",
+              "scripts/test_official_skin_ids.swift",
+          ]
+          for item in required:
+              if item not in text:
+                  raise SystemExit(f"Missing expected workflow element: {item}")
+          if "brew install xcodegen" in text:
+              raise SystemExit("Homebrew XcodeGen installation must not return.")
+          print("WORKFLOW SPLIT AND RUNTIME BOUNDARY CHECKS PASSED")
+          PY
