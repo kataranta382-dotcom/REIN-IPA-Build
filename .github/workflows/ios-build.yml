@@ -177,6 +177,16 @@ jobs:
             -o "$RUNNER_TEMP/test-official-skin-ids"
           echo "PRE-ARCHIVE SOURCE, ZIP INDEX, .3105/.5013 SWIFT, AND OUTPUT-PATH REGRESSIONS PASSED"
 
+      - name: Select Xcode 26.3 toolchain on macOS 15
+        run: |
+          set -euo pipefail
+          DEVELOPER_DIR="/Applications/Xcode_26.3.app/Contents/Developer"
+          test -d "$DEVELOPER_DIR"
+          echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
+          sudo xcode-select -s "$DEVELOPER_DIR"
+          xcodebuild -version
+          swiftc --version
+
       - name: Install XcodeGen
         run: |
           set -euo pipefail
