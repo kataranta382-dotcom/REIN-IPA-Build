@@ -9,6 +9,9 @@ concurrency:
 # workflow_dispatch remains available for intentional manual rebuilds.
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
 
 permissions:
   contents: read
