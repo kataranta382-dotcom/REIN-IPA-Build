@@ -1,14 +1,21 @@
 name: REIN macOS Runner Smoke Test
+
+concurrency:
+  group: rein-macos-smoke-${{ github.ref }}
+  cancel-in-progress: false
+
 on:
   push:
     branches:
       - diagnostic/macos-runner-smoke-20261225
+
 permissions:
   contents: read
+
 jobs:
   macos-runner:
     runs-on: macos-26-intel
-    timeout-minutes: 10
+    timeout-minutes: 45
     steps:
       - name: Checkout the exact REIN release-candidate source
         uses: actions/checkout@v6
@@ -16,6 +23,9 @@ jobs:
           repository: kataranta382-dotcom/REIN-MLBB-Converter
           ref: f40fc7bc4ba9b014001e8eca9f942f4390e234e1
           path: app
+          token: ${{ secrets.RUNTIME2_REPO_TOKEN }}
+          persist-credentials: false
+
       - name: Verify macOS, Xcode and Swift toolchain
         run: |
           set -euo pipefail
@@ -23,23 +33,47 @@ jobs:
           xcodebuild -version
           swiftc --version
           python3 --version
+
       - name: Parse all iOS Swift source files
         working-directory: app
         run: |
           set -euo pipefail
           swiftc -frontend -parse ios/Sources/*.swift
           echo "ALL IOS SWIFT SOURCES PARSED"
-      - name: Generate Xcode project
+
+      - name: Install pinned XcodeGen release (avoid Intel Homebrew source build)
         working-directory: app
+        timeout-minutes: 8
         run: |
           set -euo pipefail
-          brew install xcodegen
+          VERSION="2.49.1"
+          ASSET="$RUNNER_TEMP/xcodegen.zip"
+          RELEASE_DIR="$RUNNER_TEMP/xcodegen-release"
+          PREFIX="$RUNNER_TEMP/xcodegen-root"
+          curl -fsSL "https://github.com/yonaskolb/XcodeGen/releases/download/$VERSION/xcodegen.zip" -o "$ASSET"
+          echo "85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b  $ASSET" | shasum -a 256 -c -
+          mkdir -p "$RELEASE_DIR" "$PREFIX"
+          unzip -q "$ASSET" -d "$RELEASE_DIR"
+          bash "$RELEASE_DIR/xcodegen/install.sh" "$PREFIX"
+          echo "$PREFIX/bin" >> "$GITHUB_PATH"
+          "$PREFIX/bin/xcodegen" --version
+
+      - name: Generate Xcode project
+        working-directory: app
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
           xcodegen generate --spec project.yml
           test -d REINMLBBConverter.xcodeproj
           echo "XCODEGEN PROJECT GENERATION PASSED"
+
       - name: Resolve Swift package dependencies
         working-directory: app
+        timeout-minutes: 25
         run: |
           set -euo pipefail
-          xcodebuild -resolvePackageDependencies -project REINMLBBConverter.xcodeproj -scheme REINMLBBConverter
+          xcodebuild -resolvePackageDependencies \
+            -clonedSourcePackagesDirPath "$RUNNER_TEMP/REIN-SourcePackages" \
+            -project REINMLBBConverter.xcodeproj \
+            -scheme REINMLBBConverter
           echo "SWIFT PACKAGE RESOLUTION PASSED"
